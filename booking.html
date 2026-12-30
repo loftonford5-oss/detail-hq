@@ -48,7 +48,7 @@
   .addon-price { font-size: 13px; color: var(--text2); font-family: 'DM Mono', monospace; }
   .field { margin-bottom: 14px; }
   .field label { display: block; font-size: 12px; color: var(--text2); font-family: 'DM Mono', monospace; margin-bottom: 5px; }
-  input[type=text], input[type=tel], select, textarea {
+  input[type=text], input[type=tel], input[type=number], select, textarea {
     width: 100%; background: var(--surface); border: 0.5px solid var(--border2);
     border-radius: var(--radius-sm); color: var(--text); font-size: 15px;
     font-family: 'DM Sans', sans-serif; padding: 12px 14px; outline: none;
@@ -76,6 +76,14 @@
   .success p { font-size:14px; color:var(--text2); line-height:1.6; }
   .empty { text-align:center; padding:40px 16px; color:var(--text2); font-size:14px; line-height:1.7; }
   .pending-note { background:rgba(201,168,76,0.1); border:0.5px solid rgba(201,168,76,0.3); border-radius:var(--radius-sm); padding:10px 14px; font-size:13px; color:var(--accent-dark); margin-bottom:20px; text-align:center; }
+  .tip-box { margin-bottom:20px; }
+  .tip-title { font-size:15px; font-weight:600; margin-bottom:4px; }
+  .tip-note { font-size:13px; color:var(--text2); line-height:1.5; margin-bottom:10px; }
+  .tip-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .tip-btn { background:var(--surface); border:0.5px solid var(--border2); border-radius:var(--radius-sm); min-height:52px; padding:6px 2px; text-align:center; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; color:var(--text); }
+  .tip-btn small { display:block; font-size:12px; font-weight:400; color:var(--text2); margin-top:2px; }
+  .tip-btn.selected { background:var(--accent-dim); border-color:var(--accent); }
+  #tip-custom { margin-top:10px; }
   .next-btn-wrap { margin-top:16px; }
 </style>
 </head>
@@ -130,6 +138,12 @@
   <div class="step" id="step-4">
     <div class="step-label">Step 4 — Review & submit</div>
     <div class="pending-note">Your request will be sent to Lofton for confirmation. You'll receive a text once confirmed.</div>
+    <div class="tip-box">
+      <div class="tip-title">Add a tip? (optional)</div>
+      <div class="tip-note">Nothing is charged now. You can change your mind at the appointment.</div>
+      <div class="tip-grid" id="tip-grid"></div>
+      <input type="number" id="tip-custom" min="0" step="1" inputmode="decimal" placeholder="Tip amount ($)" aria-label="Tip amount in dollars" style="display:none;" oninput="setCustomTip()">
+    </div>
     <div class="summary-box" id="review-box"></div>
     <button class="btn btn-accent" id="submit-btn" onclick="submitBooking()">Send booking request</button>
     <button class="btn btn-ghost" onclick="goStep(3)">Back</button>
@@ -174,18 +188,21 @@ const ADDONS=[
   {id:'odor',name:'Odor / ozone treatment',price:25},
   {id:'ceramic',name:'Ceramic coating',price:0},
 ];
-let state={date:null,dateLabel:null,slotsLeft:0,availabilityId:null,pkg:null,addons:[],vehicle:'Car'};
+let state={date:null,dateLabel:null,slotsLeft:0,availabilityId:null,pkg:null,addons:[],vehicle:'Car',tipChoice:0,tipCustom:0};
+function localISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 let availableDays=[];
 async function api(method,table,body,query){
   const url=query?`${SUPABASE_URL}/rest/v1/${table}?${query}`:`${SUPABASE_URL}/rest/v1/${table}`;
   const res=await fetch(url,{method,headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':method==='POST'?'return=representation':'return=minimal'},body:body?JSON.stringify(body):undefined});
+  if(!res.ok)throw new Error((await res.text())||'Request failed: '+res.status);
   if(method==='GET'){try{return await res.json();}catch{return[];}}return res;
 }
 async function loadAvailability(){
-  const today=new Date().toISOString().split('T')[0];
+  const today=localISO(new Date());
   const rows=await api('GET','availability',null,`date=gte.${today}&order=date.asc`);
   availableDays=rows||[];renderDateGrid();
 }
+function loadFailed(){document.getElementById('date-grid').style.display='none';const n=document.getElementById('no-slots');n.innerHTML='Online booking is down right now.<br>Text <a href="tel:4236089732" style="color:var(--accent);">423-608-9732</a> to schedule.';n.style.display='block';}
 function renderDateGrid(){
   const grid=document.getElementById('date-grid');const noSlots=document.getElementById('no-slots');grid.innerHTML='';
   const open=availableDays.filter(d=>d.slots_remaining>0);
@@ -237,8 +254,20 @@ function renderAddons(){
 }
 function getSelectedPkg(){for(const cat of['exterior','interior','full']){const p=PACKAGES[cat].find(p=>p.id===state.pkg);if(p)return p;}return null;}
 function getPrice(){const p=getSelectedPkg();if(!p)return 0;const isTruck=state.vehicle==='Truck/SUV';let total=isTruck?p.truck:p.car;state.addons.forEach(aid=>{const a=ADDONS.find(a=>a.id===aid);if(a&&a.price>0)total+=a.price;});return total;}
+function getTip(){return state.tipChoice==='custom'?state.tipCustom:Math.round(getPrice()*state.tipChoice/100);}
+function renderTips(){
+  const grid=document.getElementById('tip-grid');grid.innerHTML='';
+  [[0,'None',''],[10,'10%','$'+Math.round(getPrice()*0.10)],[15,'15%','$'+Math.round(getPrice()*0.15)],[20,'20%','$'+Math.round(getPrice()*0.20)],['custom','Other','']].forEach(([v,label,sub])=>{
+    const btn=document.createElement('button');btn.type='button';btn.className='tip-btn'+(state.tipChoice===v?' selected':'');btn.setAttribute('aria-pressed',state.tipChoice===v);
+    btn.innerHTML=label+(sub?`<small>${sub}</small>`:'');
+    btn.onclick=()=>{state.tipChoice=v;document.getElementById('tip-custom').style.display=v==='custom'?'block':'none';renderTips();renderReview();if(v==='custom')document.getElementById('tip-custom').focus();};
+    grid.appendChild(btn);
+  });
+}
+function setCustomTip(){const v=parseFloat(document.getElementById('tip-custom').value);state.tipCustom=v>0?Math.round(v*100)/100:0;renderReview();}
+function money(n){return '$'+(Number.isInteger(n)?n:n.toFixed(2));}
 function goStep(n){
-  if(n===4){const name=document.getElementById('c-name').value.trim();const phone=document.getElementById('c-phone').value.trim();const vdesc=document.getElementById('c-vehicle-desc').value.trim();const addr=document.getElementById('c-address').value.trim();if(!name||!phone||!vdesc||!addr){alert('Please fill in all required fields.');return;}renderReview();}
+  if(n===4){const name=document.getElementById('c-name').value.trim();const phone=document.getElementById('c-phone').value.trim();const vdesc=document.getElementById('c-vehicle-desc').value.trim();const addr=document.getElementById('c-address').value.trim();if(!name||!phone||!vdesc||!addr){alert('Please fill in all required fields.');return;}renderTips();renderReview();}
   document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
   document.getElementById('step-'+n).classList.add('active');
   updateDots(n);window.scrollTo(0,0);if(n===2)renderPackages();
@@ -249,7 +278,8 @@ function renderReview(){
   const addonItems=state.addons.map(aid=>ADDONS.find(a=>a.id===aid)).filter(Boolean);
   let html=`<div class="summary-row"><span>Date</span><span>${state.dateLabel}</span></div><div class="summary-row"><span>Package</span><span>${p?p.name:'—'}</span></div><div class="summary-row"><span>Vehicle</span><span>${state.vehicle}</span></div>`;
   addonItems.forEach(a=>{html+=`<div class="summary-row"><span>${a.name}</span><span>${a.price>0?'+$'+a.price:'custom quote'}</span></div>`;});
-  html+=`<div class="summary-row"><span>Total estimate</span><span>$${getPrice()}${addonItems.some(a=>a.price===0)?'+':''}</span></div>`;
+  const tip=getTip();if(tip>0)html+=`<div class="summary-row"><span>Tip</span><span>+${money(tip)}</span></div>`;
+  html+=`<div class="summary-row"><span>Total estimate</span><span>${money(getPrice()+tip)}${addonItems.some(a=>a.price===0)?'+':''}</span></div>`;
   document.getElementById('review-box').innerHTML=html;
 }
 async function submitBooking(){
@@ -258,19 +288,16 @@ async function submitBooking(){
   const vdesc=document.getElementById('c-vehicle-desc').value.trim();const addr=document.getElementById('c-address').value.trim();
   const notes=document.getElementById('c-notes').value.trim();const p=getSelectedPkg();
   const addonNames=state.addons.map(aid=>ADDONS.find(a=>a.id===aid)?.name).filter(Boolean);
-  const job={id:Date.now(),name,phone,date:state.date,vehicle:state.vehicle,pkg:p?p.name:'',addons:addonNames.join('||'),notes:`${vdesc} · ${addr}${notes?' · '+notes:''} [PENDING CONFIRMATION]`,price:getPrice(),done:false,checks:JSON.stringify({})};
   try{
-    await api('POST','jobs',job);
-    await api('PATCH','availability',{slots_remaining:Math.max(0,state.slotsLeft-1)},`id=eq.${state.availabilityId}`);
-    await api('POST','booking_requests',{date:state.date,client_name:name,client_phone:phone,vehicle_desc:vdesc,address:addr,package_name:p?p.name:'',vehicle_type:state.vehicle,addons:addonNames.join(', '),notes,price:getPrice(),status:'pending'});
+    await api('POST','rpc/submit_booking',{b:{availability_id:state.availabilityId,name,phone,vehicle_desc:vdesc,address:addr,notes,vehicle:state.vehicle,package:p?p.name:'',addons:addonNames.join('||'),price:getPrice(),tip:getTip()}});
     document.getElementById('confirm-phone').textContent=phone;
     document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
     document.getElementById('step-success').classList.add('active');
     document.getElementById('progress-dots').style.display='none';
     window.scrollTo(0,0);
-  }catch(e){btn.disabled=false;btn.textContent='Send booking request';alert('Something went wrong. Please text 423-608-9732 directly to book.');}
+  }catch(e){btn.disabled=false;btn.textContent='Send booking request';if(String(e.message).includes('day_full')){alert('That day just filled up. Please pick another one.');await loadAvailability().catch(loadFailed);goStep(1);return;}alert('Something went wrong. Please text 423-608-9732 directly to book.');}
 }
-loadAvailability();
+loadAvailability().catch(loadFailed);
 </script>
 </body>
 </html>
