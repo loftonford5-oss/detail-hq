@@ -37,6 +37,7 @@
   #app { display: flex; flex-direction: column; height: 100vh; height: -webkit-fill-available; }
   #header { padding: calc(14px + env(safe-area-inset-top)) 16px 12px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; background: #0E0E0E; }
   #header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+  @media (max-width: 430px) { #header .date { display: none; } }
   #header .right { display: flex; align-items: center; gap: 10px; }
   #header .date { font-size: 14px; color: #fff; white-space: nowrap; font-family: 'Barlow', sans-serif; }
   .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background 0.3s; }
@@ -408,7 +409,7 @@ let jobs=[],transactions=[],requests=[],editingId=null;
 function localISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');}
 let tipJobId=null,splitId=null,splitRange='month',defaultPct=50;
-const HQ_LOGIN=false; // set to true once the hq@radiantauto.org login exists
+const HQ_LOGIN=true;
 const HQ_EMAIL='hq@radiantauto.org';
 let session=null,refreshing=null;
 function keep(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}
