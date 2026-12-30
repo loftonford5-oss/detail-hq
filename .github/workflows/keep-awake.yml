@@ -1,0 +1,26 @@
+name: Keep database awake
+on:
+  schedule:
+    - cron: '17 15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/keep-awake.js', '.github/workflows/keep-awake.yml']
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/keep-awake.js
+      # GitHub turns off schedules after 60 days with no commits, so make one a month.
+      - name: Monthly heartbeat
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            date -u +%F > .github/last-heartbeat
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/last-heartbeat
+            git diff --cached --quiet || { git commit -m "Monthly heartbeat"; git push; }
+          fi
