@@ -172,35 +172,15 @@
 <script>
 const SUPABASE_URL='https://sypanzbuipospisshaxv.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN5cGFuemJ1aXBvc3Bpc3NoYXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMDcwNzYsImV4cCI6MjA5NTU4MzA3Nn0.Ditn6Dm83yOihhkxED72GD3W1FlyyPBcOygfPCisIwQ';
-const PACKAGES={
-  exterior:[
-    {id:'basic-wash',name:'Basic Wash',desc:'Pressure wash · foam cannon · hand wash · windows · tire shine',car:45,truck:60},
-    {id:'premium-wash',name:'Premium Wash',desc:'Everything above + clay bar · tire dressing · trim restore',car:75,truck:95},
-  ],
-  interior:[
-    {id:'basic-interior',name:'Basic Interior',desc:'Vacuum · wipe-down · windows · mats · cup holders',car:65,truck:80},
-    {id:'premium-interior',name:'Premium Interior',desc:'Everything above + leather conditioning · UV protectant',car:120,truck:150},
-  ],
-  full:[
-    {id:'standard-detail',name:'Standard Detail',desc:'Basic wash + basic interior',car:95,truck:120},
-    {id:'premium-detail',name:'Premium Detail',desc:'Premium wash + premium interior',car:175,truck:220},
-  ]
-};
-const ADDONS=[
-  {id:'pet',name:'Pet hair removal',price:25},
-  {id:'shampoo',name:'Carpet & seat shampoo',price:30},
-  {id:'headlights',name:'Headlight restoration',price:35},
-  {id:'sealant',name:'Paint sealant',price:30},
-  {id:'uv',name:'UV protectant',price:20},
-  {id:'leather',name:'Leather care',price:30},
-  {id:'freshener',name:'Air freshener',price:10},
-  {id:'trim',name:'Trim restoration',price:20},
-  {id:'odor',name:'Odor / ozone treatment',price:25},
-  {id:'ceramic',name:'Ceramic coating',price:0},
-];
-// Add-ons a package already includes, so nobody is charged twice.
-const INCLUDED={'premium-wash':['trim'],'premium-interior':['leather','uv'],'premium-detail':['trim','leather','uv']};
-function isIncluded(aid){return (INCLUDED[state.pkg]||[]).includes(aid);}
+// Packages, prices and add-ons are edited in Detail HQ and loaded from the database.
+let PACKAGES={exterior:[],interior:[],full:[]},ADDONS=[];
+function esc(t){return String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');}
+async function loadMenu(){
+  const rows=await api('GET','menu');if(!rows||!rows[0])throw new Error('No menu');
+  const m=rows[0].data;PACKAGES={exterior:[],interior:[],full:[]};
+  m.packages.filter(p=>p.on).forEach(p=>PACKAGES[p.cat].push(p));ADDONS=m.addons.filter(a=>a.on);
+}
+function isIncluded(aid){const p=getSelectedPkg();return !!p&&(p.includes||[]).includes(aid);}
 let state={date:null,dateLabel:null,slotsLeft:0,availabilityId:null,pkg:null,addons:[],vehicle:'Car',tipChoice:0,tipCustom:0};
 function localISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 let availableDays=[];
@@ -240,11 +220,11 @@ function renderPackages(){
   state.vehicle=document.getElementById('vehicle-select').value;
   const isTruck=state.vehicle==='Truck/SUV';
   ['exterior','interior','full'].forEach(cat=>{
-    const container=document.getElementById('pkg-'+cat);container.innerHTML='';
+    const container=document.getElementById('pkg-'+cat);container.innerHTML='';container.previousElementSibling.style.display=PACKAGES[cat].length?'':'none';
     PACKAGES[cat].forEach(p=>{
       const price=isTruck?p.truck:p.car;
       const btn=document.createElement('div');btn.className='pkg-btn'+(state.pkg===p.id?' selected':'');
-      btn.innerHTML=`<div><div class="pkg-name">${p.name}</div><div class="pkg-desc">${p.desc}</div></div><div class="pkg-price">$${price}</div>`;
+      btn.innerHTML=`<div><div class="pkg-name">${esc(p.name)}</div><div class="pkg-desc">${esc(p.desc)}</div></div><div class="pkg-price">$${price}</div>`;
       btn.onclick=()=>selectPkg(p.id);container.appendChild(btn);
     });
   });
@@ -260,7 +240,7 @@ function renderAddons(){
   const list=document.getElementById('addon-list');list.innerHTML='';
   ADDONS.filter(a=>!isIncluded(a.id)).forEach(a=>{
     const item=document.createElement('div');item.className='addon-item'+(state.addons.includes(a.id)?' selected':'');
-    item.innerHTML=`<div class="addon-box"></div><span class="addon-label">${a.name}</span><span class="addon-price">${a.price>0?'+$'+a.price:'custom'}</span>`;
+    item.innerHTML=`<div class="addon-box"></div><span class="addon-label">${esc(a.name)}</span><span class="addon-price">${a.price>0?'+$'+a.price:'custom'}</span>`;
     item.onclick=()=>{if(state.addons.includes(a.id))state.addons=state.addons.filter(x=>x!==a.id);else state.addons.push(a.id);renderAddons();};
     list.appendChild(item);
   });
@@ -290,7 +270,7 @@ function renderReview(){
   const p=getSelectedPkg();const isTruck=state.vehicle==='Truck/SUV';
   const addonItems=state.addons.map(aid=>ADDONS.find(a=>a.id===aid)).filter(Boolean);
   let html=`<div class="summary-row"><span>Date</span><span>${state.dateLabel}</span></div><div class="summary-row"><span>Package</span><span>${p?p.name:'—'}</span></div><div class="summary-row"><span>Vehicle</span><span>${state.vehicle}</span></div>`;
-  addonItems.forEach(a=>{html+=`<div class="summary-row"><span>${a.name}</span><span>${a.price>0?'+$'+a.price:'custom quote'}</span></div>`;});
+  addonItems.forEach(a=>{html+=`<div class="summary-row"><span>${esc(a.name)}</span><span>${a.price>0?'+$'+a.price:'custom quote'}</span></div>`;});
   const tip=getTip();if(tip>0)html+=`<div class="summary-row"><span>Tip</span><span>+${money(tip)}</span></div>`;
   html+=`<div class="summary-row"><span>Total estimate</span><span>${money(getPrice()+tip)}${addonItems.some(a=>a.price===0)?'+':''}</span></div>`;
   document.getElementById('review-box').innerHTML=html;
@@ -310,7 +290,7 @@ async function submitBooking(){
     window.scrollTo(0,0);
   }catch(e){btn.disabled=false;btn.textContent='Send booking request';if(String(e.message).includes('day_full')){alert('That day just filled up. Please pick another one.');await loadAvailability().catch(loadFailed);goStep(1);return;}alert('Something went wrong. Please text 423-608-9732 or 423-237-0486 to book.');}
 }
-loadAvailability().catch(loadFailed);
+loadMenu().then(loadAvailability).catch(loadFailed);
 </script>
 </body>
 </html>

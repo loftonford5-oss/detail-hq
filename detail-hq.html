@@ -109,6 +109,13 @@
   .pkg-price { font-size: 16px; font-family: 'Barlow', sans-serif; color:var(--text); }
   .pkg-desc { font-size: 13px; color: var(--text2); line-height: 1.6; }
   .pkg-category { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; font-family: 'Barlow', sans-serif; margin: 16px 0 8px; }
+  .ed { border: 0.5px solid var(--border2); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; }
+  .ed-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .ed-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .ed-check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 40px; cursor: pointer; }
+  .ed-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .ed summary { font-size: 14px; color: var(--text2); padding: 8px 0; cursor: pointer; }
+  .menu-foot { position: sticky; bottom: -40px; background: var(--surface); padding: 12px 0 40px; margin-bottom: -40px; }
   .addon-menu-card { padding: 12px 16px 4px; }
   .addon-group { font-size: 14px; font-weight: 600; margin: 4px 0 6px; }
   .addon-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 15px; border-top: 0.5px solid var(--border); }
@@ -207,16 +214,8 @@
       </div>
       <div class="sec-head"><h2>today's jobs</h2></div>
       <div id="h-today-list"></div>
-      <div class="sec-head"><h2>packages</h2></div>
-      <div class="pkg-category">Exterior</div>
-      <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Basic Wash</span><span class="pkg-price">$45 / $60</span></div><div class="pkg-desc">Pressure wash · foam cannon · hand wash · windows · tire shine<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
-      <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Premium Wash</span><span class="pkg-price">$75 / $95</span></div><div class="pkg-desc">Everything above + clay bar · tire dressing · trim restore<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
-      <div class="pkg-category">Interior</div>
-      <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Basic Interior</span><span class="pkg-price">$65 / $80</span></div><div class="pkg-desc">Vacuum · wipe-down · windows · mats · cup holders<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
-      <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Premium Interior</span><span class="pkg-price">$120 / $150</span></div><div class="pkg-desc">Everything above + leather conditioning · air vents · door jambs · UV protectant<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
-      <div class="pkg-category">Full Detail</div>
-      <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Standard Detail</span><span class="pkg-price">$95 / $120</span></div><div class="pkg-desc">Basic wash + basic interior<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
-      <div class="pkg-card" style="border-color:rgba(201,168,76,0.4);"><div class="pkg-top"><span class="pkg-name">Premium Detail</span><span class="pkg-price">$175 / $220</span></div><div class="pkg-desc">Premium wash + premium interior<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
+      <div class="sec-head"><h2>packages</h2><button class="btn btn-accent btn-sm" onclick="openMenu()">Edit prices</button></div>
+      <div id="pkg-menu"></div>
       <div class="pkg-category">Add-ons</div>
       <div id="addon-menu"></div>
     </div>
@@ -235,20 +234,7 @@
           </select>
         </div>
         <div class="field"><label>Package</label>
-          <select id="b-pkg" onchange="updatePrice()">
-            <optgroup label="Exterior">
-              <option value="Basic Wash" data-car="45" data-truck="60">Basic Wash</option>
-              <option value="Premium Wash" data-car="75" data-truck="95">Premium Wash</option>
-            </optgroup>
-            <optgroup label="Interior">
-              <option value="Basic Interior" data-car="65" data-truck="80">Basic Interior</option>
-              <option value="Premium Interior" data-car="120" data-truck="150">Premium Interior</option>
-            </optgroup>
-            <optgroup label="Full Detail">
-              <option value="Standard Detail" data-car="95" data-truck="120">Standard Detail</option>
-              <option value="Premium Detail" data-car="175" data-truck="220">Premium Detail</option>
-            </optgroup>
-          </select>
+          <select id="b-pkg" onchange="updatePrice()"></select>
         </div>
         <div class="field"><label>Add-ons</label>
           <div id="b-addons"></div>
@@ -375,6 +361,15 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="menu-modal">
+  <div class="modal">
+    <div class="modal-title"><span>Edit prices</span> <button class="modal-close" onclick="closeMenu()" aria-label="Close">✕</button></div>
+    <div style="font-size:14px;color:var(--text2);line-height:1.5;">Changes show on the booking page as soon as you save. Jobs already booked keep their price.</div>
+    <div id="menu-form"></div>
+    <button class="btn btn-ghost" onclick="addAddon()">Add an add-on</button>
+    <div class="menu-foot"><button class="btn btn-accent" id="menu-save" onclick="saveMenu()">Save changes</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="split-modal">
   <div class="modal">
     <div class="modal-title"><span>Split this entry</span> <button class="modal-close" onclick="closeSplit()" aria-label="Close">✕</button></div>
@@ -389,16 +384,67 @@
 <script>
 const SUPABASE_URL='https://sypanzbuipospisshaxv.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN5cGFuemJ1aXBvc3Bpc3NoYXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMDcwNzYsImV4cCI6MjA5NTU4MzA3Nn0.Ditn6Dm83yOihhkxED72GD3W1FlyyPBcOygfPCisIwQ';
-const ADDONS={
-  'Exterior':[['Paint sealant',30],['Trim restoration',20],['Headlight restoration',35],['Ceramic coating',0]],
-  'Interior':[['Pet hair removal',25],['Carpet & seat shampoo',30],['Leather care',30],['UV protectant',20],['Odor / ozone treatment',25],['Air freshener',10]],
-};
-// Add-ons a package already includes, so nobody is charged twice.
-const INCLUDED={'Premium Wash':['Trim restoration'],'Premium Interior':['Leather care','UV protectant'],'Premium Detail':['Trim restoration','Leather care','UV protectant']};
-function hideIncluded(){const inc=INCLUDED[document.getElementById('b-pkg').value]||[];document.querySelectorAll('#b-addons .addon-check').forEach(el=>{const h=inc.includes(el.querySelector('.addon-label').textContent);el.style.display=h?'none':'';if(h)el.classList.remove('selected');});}
-function renderAddonLists(){
-  document.getElementById('addon-menu').innerHTML=Object.entries(ADDONS).map(([g,items])=>`<div class="pkg-card addon-menu-card"><div class="addon-group">${g}</div>${items.map(([n,p])=>`<div class="addon-row"><span>${esc(n)}</span><span>${p?'+$'+p:'Quote'}</span></div>`).join('')}</div>`).join('');
-  document.getElementById('b-addons').innerHTML=Object.entries(ADDONS).map(([g,items])=>`<div class="addon-group">${g}</div><div class="addon-grid">${items.map(([n,p])=>`<div class="addon-check" onclick="toggleAddon(this)"><div class="addon-check-box"></div><span class="addon-label">${esc(n)}</span><span class="addon-price">${p?'+$'+p:'quote'}</span></div>`).join('')}</div>`).join('');
+// Packages, prices and add-ons live in the database. The booking page reads the same list.
+let MENU={packages:[],addons:[]},menuRev=0,draft=null;
+const CATS=[['exterior','Exterior'],['interior','Interior'],['full','Full Detail']],GROUPS=['Exterior','Interior'];
+function setMenu(rows){if(!rows||!rows[0])throw new Error('No menu');MENU=rows[0].data;menuRev=rows[0].rev;renderMenu();}
+function priceTag(p){return p>0?'+$'+p:'Quote';}
+function hideIncluded(){
+  const p=MENU.packages.find(p=>p.name===document.getElementById('b-pkg').value),inc=p?p.includes||[]:[];
+  document.querySelectorAll('#b-addons .addon-check').forEach(el=>{const h=inc.includes(el.dataset.id);el.style.display=h?'none':'';if(h)el.classList.remove('selected');});
+}
+function renderMenu(){
+  const pk=MENU.packages.filter(p=>p.on),ad=MENU.addons.filter(a=>a.on),sel=document.getElementById('b-pkg'),was=sel.value;
+  const byCat=f=>CATS.map(([c,l])=>{const x=pk.filter(p=>p.cat===c);return x.length?f(l,x):'';}).join('');
+  const byGroup=f=>GROUPS.map(g=>{const x=ad.filter(a=>a.group===g);return x.length?f(g,x):'';}).join('');
+  document.getElementById('pkg-menu').innerHTML=byCat((l,x)=>`<div class="pkg-category">${l}</div>`+x.map(p=>`<div class="pkg-card"><div class="pkg-top"><span class="pkg-name">${esc(p.name)}</span><span class="pkg-price">$${p.car} / $${p.truck}</span></div><div class="pkg-desc">${esc(p.desc)}<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>`).join(''));
+  sel.innerHTML=byCat((l,x)=>`<optgroup label="${l}">`+x.map(p=>`<option value="${esc(p.name)}" data-car="${p.car}" data-truck="${p.truck}">${esc(p.name)}</option>`).join('')+'</optgroup>');
+  if(pk.some(p=>p.name===was))sel.value=was;
+  document.getElementById('addon-menu').innerHTML=byGroup((g,x)=>`<div class="pkg-card addon-menu-card"><div class="addon-group">${g}</div>${x.map(a=>`<div class="addon-row"><span>${esc(a.name)}</span><span>${priceTag(a.price)}</span></div>`).join('')}</div>`);
+  document.getElementById('b-addons').innerHTML=byGroup((g,x)=>`<div class="addon-group">${g}</div><div class="addon-grid">${x.map(a=>`<div class="addon-check" data-id="${esc(a.id)}" data-price="${a.price}" onclick="toggleAddon(this)"><div class="addon-check-box"></div><span class="addon-label">${esc(a.name)}</span><span class="addon-price">${priceTag(a.price)}</span></div>`).join('')}</div>`);
+  if(pk.length)updatePrice();
+}
+async function openMenu(){
+  try{setMenu(await api('GET','menu'));}catch(e){alert('Could not load your prices. Check your connection and try again.');return;}
+  draft=JSON.parse(JSON.stringify(MENU));renderEditor();document.getElementById('menu-modal').classList.add('open');
+}
+function closeMenu(force){if(!force){readEditor();if(JSON.stringify(draft)!==JSON.stringify(MENU)&&!confirm('Close without saving your changes?'))return;}document.getElementById('menu-modal').classList.remove('open');draft=null;}
+function renderEditor(){
+  document.getElementById('menu-form').innerHTML='<div class="pkg-category">Packages</div>'+draft.packages.map((p,i)=>`<div class="ed" data-p="${i}">
+    <div class="ed-head"><span class="pkg-name">${esc(p.name)}</span><label class="ed-check"><input type="checkbox" data-k="on" ${p.on?'checked':''}> Offer this</label></div>
+    <div class="ed-two"><div class="field"><label for="p-car-${i}">Car ($)</label><input type="number" id="p-car-${i}" data-k="car" min="0" step="1" inputmode="decimal" value="${p.car}"></div><div class="field"><label for="p-truck-${i}">Truck / SUV ($)</label><input type="number" id="p-truck-${i}" data-k="truck" min="0" step="1" inputmode="decimal" value="${p.truck}"></div></div>
+    <div class="field"><label for="p-desc-${i}">Description</label><textarea id="p-desc-${i}" data-k="desc" rows="2" maxlength="300">${esc(p.desc)}</textarea></div>
+    <details><summary>Add-ons already included (${(p.includes||[]).length})</summary><div class="ed-inc">${draft.addons.map(a=>`<label class="ed-check"><input type="checkbox" data-inc="${esc(a.id)}" ${(p.includes||[]).includes(a.id)?'checked':''}> ${esc(a.name||'New add-on')}</label>`).join('')}</div></details>
+  </div>`).join('')+'<div class="pkg-category">Add-ons</div>'+draft.addons.map((a,i)=>`<div class="ed" data-a="${i}">
+    <div class="field"><label for="a-name-${i}">Name</label><input type="text" id="a-name-${i}" data-k="name" maxlength="60" value="${esc(a.name)}"></div>
+    <div class="ed-two"><div class="field"><label for="a-price-${i}">Price ($), 0 = quote</label><input type="number" id="a-price-${i}" data-k="price" min="0" step="1" inputmode="decimal" value="${a.price}"></div><div class="field"><label for="a-group-${i}">Section</label><select id="a-group-${i}" data-k="group">${GROUPS.map(g=>`<option ${a.group===g?'selected':''}>${g}</option>`).join('')}</select></div></div>
+    <div class="ed-head" style="margin:0;"><label class="ed-check"><input type="checkbox" data-k="on" ${a.on?'checked':''}> Offer this</label><button class="btn btn-danger btn-sm" onclick="removeAddon(${i})">Remove</button></div>
+  </div>`).join('');
+}
+function readEditor(){
+  const num=el=>el.value.trim()===''?NaN:Math.round(Number(el.value)*100)/100;
+  document.querySelectorAll('#menu-form .ed').forEach(box=>{
+    const isP=box.dataset.p!==undefined,o=isP?draft.packages[box.dataset.p]:draft.addons[box.dataset.a];
+    box.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;o[k]=k==='on'?el.checked:['car','truck','price'].includes(k)?num(el):k==='group'?el.value:el.value.replace(/\|\|/g,' ').trim();});
+    if(isP){const on=[...box.querySelectorAll('[data-inc]')].filter(c=>c.checked).map(c=>c.dataset.inc),old=o.includes||[];o.includes=[...old.filter(x=>on.includes(x)),...on.filter(x=>!old.includes(x))];}
+  });
+}
+function addAddon(){readEditor();draft.addons.push({id:'a'+Date.now(),group:'Exterior',name:'',price:0,on:true});renderEditor();const el=document.getElementById('a-name-'+(draft.addons.length-1));el.scrollIntoView({block:'center'});el.focus();}
+function removeAddon(i){readEditor();const a=draft.addons[i];if(!confirm('Remove '+(a.name||'this add-on')+'? Past jobs keep it. To hide it for now, untick "Offer this" instead.'))return;draft.addons.splice(i,1);draft.packages.forEach(p=>{p.includes=(p.includes||[]).filter(x=>x!==a.id);});renderEditor();}
+async function saveMenu(){
+  readEditor();const bad=n=>!(n>=0&&n<=5000);
+  for(const p of draft.packages)if(bad(p.car)||bad(p.truck)||(p.on&&(!p.car||!p.truck))){alert('Check the prices for '+p.name+'.');return;}
+  for(const a of draft.addons){if(!a.name){alert('Every add-on needs a name.');return;}if(bad(a.price)){alert('Check the price for '+a.name+'.');return;}}
+  const names=draft.addons.map(a=>a.name.toLowerCase());if(new Set(names).size!==names.length){alert('Two add-ons have the same name.');return;}
+  if(!draft.packages.some(p=>p.on)){alert('Offer at least one package.');return;}
+  const btn=document.getElementById('menu-save'),stamp=Date.now()+'-'+Math.random();btn.disabled=true;setSyncStatus('syncing');
+  try{
+    await api('PATCH','menu',{rev:menuRev+1,data:{...draft,stamp}},`id=eq.1&rev=eq.${menuRev}`);
+    const rows=await api('GET','menu');setSyncStatus('synced');
+    if(rows[0].data.stamp!==stamp)alert('The prices were changed on another device while you were editing, so yours were not saved. Close this, open it again and redo your change.');
+    else{setMenu(rows);closeMenu(true);alert('Saved. The booking page is updated too.');}
+  }catch(e){setSyncStatus('error');alert('Could not save. Check your connection and try again.');}
+  btn.disabled=false;
 }
 const CHECKLISTS={
   'Basic Wash':['Clean tires & wheels','Pre-rinse vehicle','Apply snow foam','Hand wash all panels','Rinse thoroughly','Dry with microfiber','Tire shine','Clean windows (exterior)'],
@@ -456,7 +502,8 @@ async function api(method,table,body,idOrQuery){
 async function loadAll(){
   setSyncStatus('syncing');
   try{
-    const[j,t,r,av,st]=await Promise.all([api('GET','jobs'),api('GET','transactions'),api('GET','booking_requests','',`order=id.desc`),api('GET','availability','',`date=gte.${todayStr}&order=date.asc`),api('GET','hq_settings')]);
+    const[j,t,r,av,st,mn]=await Promise.all([api('GET','jobs'),api('GET','transactions'),api('GET','booking_requests','',`order=id.desc`),api('GET','availability','',`date=gte.${todayStr}&order=date.asc`),api('GET','hq_settings'),api('GET','menu')]);
+    setMenu(mn);
     if(st&&st[0])defaultPct=Number(st[0].partner_pct);
     ['sp-default','tx-split'].forEach(id=>document.getElementById(id).value=defaultPct);
     jobs=(j||[]).map(r=>({...r,addons:r.addons?r.addons.split('||').filter(Boolean):[],checks:r.checks?JSON.parse(r.checks):{}}));
@@ -487,8 +534,8 @@ function updatePrice(){
   hideIncluded();
   const isTruck=document.getElementById('b-vehicle').value==='Truck/SUV';
   const pkg=document.getElementById('b-pkg');const opt=pkg.options[pkg.selectedIndex];
-  let price=isTruck?parseInt(opt.dataset.truck):parseInt(opt.dataset.car);
-  document.querySelectorAll('#sec-book .addon-check.selected').forEach(el=>{const p=el.querySelector('.addon-price').textContent.replace('+$','');if(!isNaN(p))price+=parseInt(p);});
+  let price=Number(isTruck?opt.dataset.truck:opt.dataset.car);
+  document.querySelectorAll('#sec-book .addon-check.selected').forEach(el=>{price+=Number(el.dataset.price);});
   document.getElementById('price-display').textContent='$'+price;
 }
 async function addBooking(){
@@ -496,9 +543,9 @@ async function addBooking(){
   if(!name||!date){alert('Name and date required');return;}
   const isTruck=document.getElementById('b-vehicle').value==='Truck/SUV';
   const pkg=document.getElementById('b-pkg');const opt=pkg.options[pkg.selectedIndex];
-  let price=isTruck?parseInt(opt.dataset.truck):parseInt(opt.dataset.car);
+  let price=Number(isTruck?opt.dataset.truck:opt.dataset.car);
   const addons=[];
-  document.querySelectorAll('#sec-book .addon-check.selected').forEach(el=>{const p=el.querySelector('.addon-price').textContent.replace('+$','');if(!isNaN(p))price+=parseInt(p);addons.push(el.querySelector('.addon-label').textContent);});
+  document.querySelectorAll('#sec-book .addon-check.selected').forEach(el=>{price+=Number(el.dataset.price);addons.push(el.querySelector('.addon-label').textContent);});
   const job={id:Date.now(),name,phone:document.getElementById('b-phone').value.trim(),date,vehicle:document.getElementById('b-vehicle').value,pkg:opt.value,addons,notes:document.getElementById('b-notes').value.trim(),price,done:false,checks:{}};
   setSyncStatus('syncing');
   try{await api('POST','jobs',jobToRow(job));jobs.push(job);setSyncStatus('synced');document.getElementById('b-name').value='';document.getElementById('b-phone').value='';document.getElementById('b-notes').value='';document.getElementById('b-date').value=todayStr;document.querySelectorAll('#sec-book .addon-check.selected').forEach(el=>el.classList.remove('selected'));updatePrice();alert('Booking added!');}
@@ -634,7 +681,6 @@ async function addAvailability(){
 }
 async function removeAvailability(id){if(!confirm('Remove this day?'))return;setSyncStatus('syncing');try{await api('DELETE','availability',null,id);window._availability=(window._availability||[]).filter(a=>a.id!==id);setSyncStatus('synced');renderAvailability();}catch(e){setSyncStatus('error');}}
 function exportCSV(type){let csv,filename;if(type==='jobs'){csv='Name,Phone,Date,Vehicle,Package,Add-ons,Price,Tip,Notes,Status\n';jobs.forEach(j=>{csv+=`"${j.name}","${j.phone||''}","${j.date}","${j.vehicle}","${j.pkg}","${(j.addons||[]).join('; ')}","$${j.price}","$${Number(j.tip)||0}","${j.notes||''}","${j.done?'Completed':'Pending'}"\n`;});filename='detail-hq-jobs.csv';}else{csv='Date,Type,Description,Amount,Skylar %\n';transactions.forEach(t=>{csv+=`"${t.date}","${t.type}","${t.desc||t.description||''}","$${Number(t.amount).toFixed(2)}","${t.partner_pct??''}"\n`;});filename='detail-hq-finances.csv';}const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
-renderAddonLists();
 async function start(){document.getElementById('loader').classList.remove('hidden');await loadAll();document.getElementById('loader').classList.add('hidden');renderHome();}
 if(!HQ_LOGIN)document.getElementById('logout-btn').style.display='none';
 if(!HQ_LOGIN||recall('hq-refresh'))start();else showLogin();
