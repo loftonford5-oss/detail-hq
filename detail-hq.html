@@ -213,7 +213,7 @@
       <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Premium Wash</span><span class="pkg-price">$75 / $95</span></div><div class="pkg-desc">Everything above + clay bar · tire dressing · trim restore<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
       <div class="pkg-category">Interior</div>
       <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Basic Interior</span><span class="pkg-price">$65 / $80</span></div><div class="pkg-desc">Vacuum · wipe-down · windows · mats · cup holders<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
-      <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Premium Interior</span><span class="pkg-price">$120 / $150</span></div><div class="pkg-desc">Everything above + leather conditioning · air vents · door jambs · UV protectant · odor treatment<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
+      <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Premium Interior</span><span class="pkg-price">$120 / $150</span></div><div class="pkg-desc">Everything above + leather conditioning · air vents · door jambs · UV protectant<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
       <div class="pkg-category">Full Detail</div>
       <div class="pkg-card"><div class="pkg-top"><span class="pkg-name">Standard Detail</span><span class="pkg-price">$95 / $120</span></div><div class="pkg-desc">Basic wash + basic interior<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
       <div class="pkg-card" style="border-color:rgba(201,168,76,0.4);"><div class="pkg-top"><span class="pkg-name">Premium Detail</span><span class="pkg-price">$175 / $220</span></div><div class="pkg-desc">Premium wash + premium interior<br><span style="color:var(--text3);font-size:12px;">Car / Truck+SUV</span></div></div>
@@ -390,9 +390,12 @@
 const SUPABASE_URL='https://sypanzbuipospisshaxv.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN5cGFuemJ1aXBvc3Bpc3NoYXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMDcwNzYsImV4cCI6MjA5NTU4MzA3Nn0.Ditn6Dm83yOihhkxED72GD3W1FlyyPBcOygfPCisIwQ';
 const ADDONS={
-  'Exterior':[['Paint sealant',30],['Trim restoration',20],['Headlight restoration',35],['Engine bay',40],['Ceramic coating',0]],
+  'Exterior':[['Trim restoration',20],['Headlight restoration',35],['Ceramic coating',0]],
   'Interior':[['Pet hair removal',25],['Carpet & seat shampoo',30],['Leather care',30],['UV protectant',20],['Odor / ozone treatment',25],['Air freshener',10]],
 };
+// Add-ons a package already includes, so nobody is charged twice.
+const INCLUDED={'Premium Wash':['Trim restoration'],'Premium Interior':['Leather care','UV protectant'],'Premium Detail':['Trim restoration','Leather care','UV protectant']};
+function hideIncluded(){const inc=INCLUDED[document.getElementById('b-pkg').value]||[];document.querySelectorAll('#b-addons .addon-check').forEach(el=>{const h=inc.includes(el.querySelector('.addon-label').textContent);el.style.display=h?'none':'';if(h)el.classList.remove('selected');});}
 function renderAddonLists(){
   document.getElementById('addon-menu').innerHTML=Object.entries(ADDONS).map(([g,items])=>`<div class="pkg-card addon-menu-card"><div class="addon-group">${g}</div>${items.map(([n,p])=>`<div class="addon-row"><span>${esc(n)}</span><span>${p?'+$'+p:'Quote'}</span></div>`).join('')}</div>`).join('');
   document.getElementById('b-addons').innerHTML=Object.entries(ADDONS).map(([g,items])=>`<div class="addon-group">${g}</div><div class="addon-grid">${items.map(([n,p])=>`<div class="addon-check" onclick="toggleAddon(this)"><div class="addon-check-box"></div><span class="addon-label">${esc(n)}</span><span class="addon-price">${p?'+$'+p:'quote'}</span></div>`).join('')}</div>`).join('');
@@ -401,9 +404,9 @@ const CHECKLISTS={
   'Basic Wash':['Clean tires & wheels','Pre-rinse vehicle','Apply snow foam','Hand wash all panels','Rinse thoroughly','Dry with microfiber','Tire shine','Clean windows (exterior)'],
   'Premium Wash':['Clean tires & wheels','Pre-rinse vehicle','Apply snow foam','Hand wash all panels','Rinse thoroughly','Clay bar paint surface','Dry with microfiber','Tire dressing','Plastic trim restore','Clean windows (exterior)'],
   'Basic Interior':['Remove floor mats','Air compressor — blow out debris','Vacuum mats (pass 1)','Apply carpet bomber / mat cleaner','Vacuum mats (pass 2)','Clean seats · console · dash · steering wheel · screens · vents · cup holders','Clean doors & door jambs','Deodorize','Replace floor mats'],
-  'Premium Interior':['Remove floor mats','Air compressor — blow out debris','Vacuum mats (pass 1)','Apply carpet bomber / mat cleaner','Vacuum mats (pass 2)','Clean seats · console · dash · steering wheel · screens · vents · cup holders','Leather conditioning','Clean doors & door jambs','Clean air vents (detail brushes)','UV protectant on all surfaces','Odor treatment','Deodorize','Replace floor mats'],
+  'Premium Interior':['Remove floor mats','Air compressor — blow out debris','Vacuum mats (pass 1)','Apply carpet bomber / mat cleaner','Vacuum mats (pass 2)','Clean seats · console · dash · steering wheel · screens · vents · cup holders','Leather conditioning','Clean doors & door jambs','Clean air vents (detail brushes)','UV protectant on all surfaces','Deodorize','Replace floor mats'],
   'Standard Detail':['Clean tires & wheels','Pre-rinse vehicle','Apply snow foam','Hand wash all panels','Rinse thoroughly','Dry with microfiber','Tire shine','Clean windows (exterior)','Remove floor mats','Air compressor — blow out debris','Vacuum mats (pass 1)','Apply carpet bomber / mat cleaner','Vacuum mats (pass 2)','Clean seats · console · dash · steering wheel · screens · vents · cup holders','Clean doors & door jambs','Deodorize','Replace floor mats'],
-  'Premium Detail':['Clean tires & wheels','Pre-rinse vehicle','Apply snow foam','Hand wash all panels','Rinse thoroughly','Clay bar paint surface','Dry with microfiber','Tire dressing','Plastic trim restore','Clean windows (exterior)','Remove floor mats','Air compressor — blow out debris','Vacuum mats (pass 1)','Apply carpet bomber / mat cleaner','Vacuum mats (pass 2)','Clean seats · console · dash · steering wheel · screens · vents · cup holders','Leather conditioning','Clean doors & door jambs','Clean air vents (detail brushes)','UV protectant on all surfaces','Odor treatment','Deodorize','Replace floor mats'],
+  'Premium Detail':['Clean tires & wheels','Pre-rinse vehicle','Apply snow foam','Hand wash all panels','Rinse thoroughly','Clay bar paint surface','Dry with microfiber','Tire dressing','Plastic trim restore','Clean windows (exterior)','Remove floor mats','Air compressor — blow out debris','Vacuum mats (pass 1)','Apply carpet bomber / mat cleaner','Vacuum mats (pass 2)','Clean seats · console · dash · steering wheel · screens · vents · cup holders','Leather conditioning','Clean doors & door jambs','Clean air vents (detail brushes)','UV protectant on all surfaces','Deodorize','Replace floor mats'],
 };
 let jobs=[],transactions=[],requests=[],editingId=null;
 function localISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -481,6 +484,7 @@ function switchJobTab(name,btn){document.getElementById('jobs-upcoming').style.d
 function switchMoneyTab(name,btn){document.getElementById('money-add').style.display=name==='add'?'block':'none';document.getElementById('money-log').style.display=name==='log'?'block':'none';btn.parentElement.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(name==='log')renderTxList();}
 function toggleAddon(el){el.classList.toggle('selected');updatePrice();}
 function updatePrice(){
+  hideIncluded();
   const isTruck=document.getElementById('b-vehicle').value==='Truck/SUV';
   const pkg=document.getElementById('b-pkg');const opt=pkg.options[pkg.selectedIndex];
   let price=isTruck?parseInt(opt.dataset.truck):parseInt(opt.dataset.car);

@@ -179,7 +179,7 @@ const PACKAGES={
   ],
   interior:[
     {id:'basic-interior',name:'Basic Interior',desc:'Vacuum · wipe-down · windows · mats · cup holders',car:65,truck:80},
-    {id:'premium-interior',name:'Premium Interior',desc:'Everything above + leather conditioning · UV protectant · odor treatment',car:120,truck:150},
+    {id:'premium-interior',name:'Premium Interior',desc:'Everything above + leather conditioning · UV protectant',car:120,truck:150},
   ],
   full:[
     {id:'standard-detail',name:'Standard Detail',desc:'Basic wash + basic interior',car:95,truck:120},
@@ -188,10 +188,8 @@ const PACKAGES={
 };
 const ADDONS=[
   {id:'pet',name:'Pet hair removal',price:25},
-  {id:'engine',name:'Engine bay',price:40},
   {id:'shampoo',name:'Carpet & seat shampoo',price:30},
   {id:'headlights',name:'Headlight restoration',price:35},
-  {id:'sealant',name:'Paint sealant',price:30},
   {id:'uv',name:'UV protectant',price:20},
   {id:'leather',name:'Leather care',price:30},
   {id:'freshener',name:'Air freshener',price:10},
@@ -199,6 +197,9 @@ const ADDONS=[
   {id:'odor',name:'Odor / ozone treatment',price:25},
   {id:'ceramic',name:'Ceramic coating',price:0},
 ];
+// Add-ons a package already includes, so nobody is charged twice.
+const INCLUDED={'premium-wash':['trim'],'premium-interior':['leather','uv'],'premium-detail':['trim','leather','uv']};
+function isIncluded(aid){return (INCLUDED[state.pkg]||[]).includes(aid);}
 let state={date:null,dateLabel:null,slotsLeft:0,availabilityId:null,pkg:null,addons:[],vehicle:'Car',tipChoice:0,tipCustom:0};
 function localISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 let availableDays=[];
@@ -249,14 +250,14 @@ function renderPackages(){
   renderAddons();
 }
 function selectPkg(id){
-  state.pkg=id;renderPackages();
+  state.pkg=id;state.addons=state.addons.filter(a=>!isIncluded(a));renderPackages();
   document.getElementById('addon-section').style.display='block';
   document.getElementById('pkg-next-wrap').style.display='block';
   document.getElementById('addon-section').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderAddons(){
   const list=document.getElementById('addon-list');list.innerHTML='';
-  ADDONS.forEach(a=>{
+  ADDONS.filter(a=>!isIncluded(a.id)).forEach(a=>{
     const item=document.createElement('div');item.className='addon-item'+(state.addons.includes(a.id)?' selected':'');
     item.innerHTML=`<div class="addon-box"></div><span class="addon-label">${a.name}</span><span class="addon-price">${a.price>0?'+$'+a.price:'custom'}</span>`;
     item.onclick=()=>{if(state.addons.includes(a.id))state.addons=state.addons.filter(x=>x!==a.id);else state.addons.push(a.id);renderAddons();};
